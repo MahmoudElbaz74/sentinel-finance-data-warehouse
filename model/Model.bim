@@ -1,0 +1,766 @@
+{
+  "name": "SemanticModel",
+  "compatibilityLevel": 1600,
+  "model": {
+    "culture": "en-US",
+    "dataSources": [
+      {
+        "type": "structured",
+        "name": "AnalysisServices/BAZ",
+        "connectionDetails": {
+          "protocol": "analysis-services",
+          "address": {
+            "server": "BAZ"
+          },
+          "authentication": null,
+          "query": null
+        },
+        "options": {
+          "typedMeasureColumns": true,
+          "implementation": "2.0"
+        },
+        "credential": {
+          "AuthenticationKind": "ServiceAccount",
+          "kind": "AnalysisServices",
+          "path": "baz"
+        }
+      },
+      {
+        "type": "structured",
+        "name": "SQL/BAZ;Financial Transactions",
+        "connectionDetails": {
+          "protocol": "tds",
+          "address": {
+            "server": "BAZ",
+            "database": "Financial Transactions"
+          },
+          "authentication": null,
+          "query": null
+        },
+        "credential": {
+          "AuthenticationKind": "ServiceAccount",
+          "kind": "SQL",
+          "path": "baz;Financial Transactions",
+          "EncryptConnection": false
+        }
+      }
+    ],
+    "tables": [
+      {
+        "name": "dw fact",
+        "columns": [
+          {
+            "name": "amount",
+            "dataType": "double",
+            "sourceColumn": "amount"
+          },
+          {
+            "name": "current_age",
+            "dataType": "int64",
+            "sourceColumn": "current_age"
+          },
+          {
+            "name": "per_capita_income",
+            "dataType": "decimal",
+            "sourceColumn": "per_capita_income"
+          },
+          {
+            "name": "yearly_income",
+            "dataType": "decimal",
+            "sourceColumn": "yearly_income"
+          },
+          {
+            "name": "total_debt",
+            "dataType": "decimal",
+            "sourceColumn": "total_debt"
+          },
+          {
+            "name": "num_credit_cards",
+            "dataType": "int64",
+            "sourceColumn": "num_credit_cards"
+          },
+          {
+            "name": "num_cards_issued",
+            "dataType": "int64",
+            "sourceColumn": "num_cards_issued"
+          },
+          {
+            "name": "credit_limit",
+            "dataType": "decimal",
+            "sourceColumn": "credit_limit"
+          },
+          {
+            "name": "year_pin_last_changed",
+            "dataType": "int64",
+            "sourceColumn": "year_pin_last_changed"
+          },
+          {
+            "name": "use_chip_id",
+            "dataType": "int64",
+            "sourceColumn": "use_chip_id"
+          },
+          {
+            "name": "retirement_state_id",
+            "dataType": "int64",
+            "sourceColumn": "retirement_state_id"
+          },
+          {
+            "name": "is_fraud_id",
+            "dataType": "int64",
+            "sourceColumn": "is_fraud_id"
+          },
+          {
+            "name": "gender_id",
+            "dataType": "int64",
+            "sourceColumn": "gender_id"
+          },
+          {
+            "name": "card_type_id",
+            "dataType": "int64",
+            "sourceColumn": "card_type_id"
+          },
+          {
+            "name": "card_brand_id",
+            "dataType": "int64",
+            "sourceColumn": "card_brand_id"
+          },
+          {
+            "name": "address_id",
+            "dataType": "int64",
+            "sourceColumn": "address_id"
+          },
+          {
+            "name": "date_id",
+            "dataType": "int64",
+            "sourceColumn": "date_id"
+          },
+          {
+            "name": "mcc",
+            "dataType": "int64",
+            "sourceColumn": "mcc"
+          },
+          {
+            "type": "calculated",
+            "name": "amoud_fraud",
+            "dataType": "double",
+            "isDataTypeInferred": true,
+            "expression": [
+              "IF(",
+              "    'dw fact'[is_fraud_id] = 1, ",
+              "    'dw fact'[amount], ",
+              "    0",
+              ")"
+            ],
+            "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+            "annotations": [
+              {
+                "name": "Format",
+                "value": "<Format Format=\"Currency\" Accuracy=\"2\" ThousandSeparator=\"True\"><Currency LCID=\"1033\" DisplayName=\"$ English (United States)\" Symbol=\"$\" PositivePattern=\"0\" NegativePattern=\"0\" /></Format>"
+              }
+            ]
+          },
+          {
+            "type": "calculated",
+            "name": "amount_normal",
+            "dataType": "double",
+            "isDataTypeInferred": true,
+            "expression": [
+              "IF(",
+              "    'dw fact'[is_fraud_id] = 2, ",
+              "    'dw fact'[amount], ",
+              "    0",
+              ")"
+            ]
+          },
+          {
+            "type": "calculated",
+            "name": "Age Group",
+            "dataType": "string",
+            "isDataTypeInferred": true,
+            "expression": [
+              "SWITCH(",
+              "    TRUE(),",
+              "    'dw fact'[current_age] < 25, \"Under 25\",",
+              "    'dw fact'[current_age] <= 40, \"25-40\",",
+              "    'dw fact'[current_age] <= 60, \"40-60\",",
+              "    \"60+\"",
+              ")"
+            ]
+          },
+          {
+            "type": "calculated",
+            "name": "Income Level",
+            "dataType": "string",
+            "isDataTypeInferred": true,
+            "expression": [
+              "SWITCH(",
+              "    TRUE(),",
+              "    'dw fact'[yearly_income] < 30000, \"Low\",",
+              "    'dw fact'[yearly_income] < 70000, \"Medium\",",
+              "    \"High\"",
+              ")"
+            ]
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Partition",
+            "dataView": "full",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = #\"SQL/BAZ;Financial Transactions\",",
+                "    dw_fact = Source{[Schema=\"dw\",Item=\"fact\"]}[Data]",
+                "in",
+                "    dw_fact"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Total Transactions",
+            "expression": "COUNTROWS('dw fact')",
+            "formatString": "0.00"
+          },
+          {
+            "name": "Total Amount",
+            "expression": " SUM('dw fact'[amount])",
+            "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+            "annotations": [
+              {
+                "name": "Format",
+                "value": "<Format Format=\"Currency\" Accuracy=\"2\"><Currency LCID=\"1033\" DisplayName=\"$ English (United States)\" Symbol=\"$\" PositivePattern=\"0\" NegativePattern=\"0\" /></Format>"
+              }
+            ]
+          },
+          {
+            "name": "Average Transaction",
+            "expression": " AVERAGE('dw fact'[amount])",
+            "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+            "annotations": [
+              {
+                "name": "Format",
+                "value": "<Format Format=\"Currency\" Accuracy=\"2\"><Currency LCID=\"1033\" DisplayName=\"$ English (United States)\" Symbol=\"$\" PositivePattern=\"0\" NegativePattern=\"0\" /></Format>"
+              }
+            ]
+          },
+          {
+            "name": "Fraud Transactions",
+            "expression": "CALCULATE(COUNTROWS('dw fact'),    'dw fact'[is_fraud_id] = 1)",
+            "formatString": "0.00"
+          },
+          {
+            "name": "Fraud Amount",
+            "expression": "CALCULATE(SUM('dw fact'[amount]),    'dw fact'[is_fraud_id] = 1)",
+            "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+            "annotations": [
+              {
+                "name": "Format",
+                "value": "<Format Format=\"Currency\" Accuracy=\"2\"><Currency LCID=\"1033\" DisplayName=\"$ English (United States)\" Symbol=\"$\" PositivePattern=\"0\" NegativePattern=\"0\" /></Format>"
+              }
+            ]
+          },
+          {
+            "name": "Fraud Rate %",
+            "expression": [
+              "",
+              "DIVIDE(",
+              "    [Fraud Transactions],",
+              "    [Total Transactions]",
+              ")"
+            ],
+            "formatString": "0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "Avg Credit Limit",
+            "expression": "AVERAGE('dw fact'[credit_limit])",
+            "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+            "annotations": [
+              {
+                "name": "Format",
+                "value": "<Format Format=\"Currency\" Accuracy=\"2\"><Currency LCID=\"1033\" DisplayName=\"$ English (United States)\" Symbol=\"$\" PositivePattern=\"0\" NegativePattern=\"0\" /></Format>"
+              }
+            ]
+          },
+          {
+            "name": "Avg Total Debt",
+            "expression": " AVERAGE('dw fact'[total_debt])",
+            "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+            "annotations": [
+              {
+                "name": "Format",
+                "value": "<Format Format=\"Currency\" Accuracy=\"2\"><Currency LCID=\"1033\" DisplayName=\"$ English (United States)\" Symbol=\"$\" PositivePattern=\"0\" NegativePattern=\"0\" /></Format>"
+              }
+            ]
+          },
+          {
+            "name": "Debt to Income Ratio",
+            "expression": [
+              "",
+              "DIVIDE(",
+              "    AVERAGE('dw fact'[total_debt]),",
+              "    AVERAGE('dw fact'[yearly_income])",
+              ")"
+            ],
+            "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+            "annotations": [
+              {
+                "name": "Format",
+                "value": "<Format Format=\"Currency\" Accuracy=\"2\"><Currency LCID=\"1033\" DisplayName=\"$ English (United States)\" Symbol=\"$\" PositivePattern=\"0\" NegativePattern=\"0\" /></Format>"
+              }
+            ]
+          },
+          {
+            "name": "Avg Cards Issued",
+            "expression": [
+              "",
+              "AVERAGE('dw fact'[num_cards_issued])"
+            ],
+            "formatString": "0.00"
+          },
+          {
+            "name": "Credit Usage %",
+            "expression": [
+              "",
+              "DIVIDE(",
+              "    SUM('dw fact'[amount]),",
+              "    SUM('dw fact'[credit_limit])",
+              ")"
+            ],
+            "formatString": "0.00%;-0.00%;0.00%"
+          },
+          {
+            "name": "Fraud per Card",
+            "expression": "DIVIDE(    [Fraud Transactions],    SUM('dw fact'[num_cards_issued]))",
+            "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+            "annotations": [
+              {
+                "name": "Format",
+                "value": "<Format Format=\"Currency\" Accuracy=\"2\"><Currency LCID=\"1033\" DisplayName=\"$ English (United States)\" Symbol=\"$\" PositivePattern=\"0\" NegativePattern=\"0\" /></Format>"
+              }
+            ]
+          },
+          {
+            "name": "Min_income",
+            "expression": " MIN('dw fact'[yearly_income])",
+            "formatString": "0.00"
+          },
+          {
+            "name": "Max_income",
+            "expression": " MAX('dw fact'[yearly_income])",
+            "formatString": "0.00"
+          },
+          {
+            "name": "AVG_income",
+            "expression": " AVERAGE('dw fact'[yearly_income])",
+            "formatString": "\\$#,0.00;(\\$#,0.00);\\$#,0.00",
+            "annotations": [
+              {
+                "name": "Format",
+                "value": "<Format Format=\"Currency\" Accuracy=\"2\"><Currency LCID=\"1033\" DisplayName=\"$ English (United States)\" Symbol=\"$\" PositivePattern=\"0\" NegativePattern=\"0\" /></Format>"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "dw DimDate",
+        "columns": [
+          {
+            "name": "DateKey",
+            "dataType": "int64",
+            "sourceColumn": "DateKey"
+          },
+          {
+            "name": "FullDate",
+            "dataType": "dateTime",
+            "sourceColumn": "FullDate"
+          },
+          {
+            "name": "Day",
+            "dataType": "int64",
+            "sourceColumn": "Day"
+          },
+          {
+            "name": "DayName",
+            "dataType": "string",
+            "sourceColumn": "DayName"
+          },
+          {
+            "name": "DayOfWeek",
+            "dataType": "int64",
+            "sourceColumn": "DayOfWeek"
+          },
+          {
+            "name": "Month",
+            "dataType": "int64",
+            "sourceColumn": "Month"
+          },
+          {
+            "name": "MonthName",
+            "dataType": "string",
+            "sourceColumn": "MonthName"
+          },
+          {
+            "name": "Quarter",
+            "dataType": "int64",
+            "sourceColumn": "Quarter"
+          },
+          {
+            "name": "Year",
+            "dataType": "int64",
+            "sourceColumn": "Year"
+          },
+          {
+            "name": "IsWeekend",
+            "dataType": "boolean",
+            "sourceColumn": "IsWeekend"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Partition",
+            "dataView": "full",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = #\"SQL/BAZ;Financial Transactions\",",
+                "    dw_DimDate = Source{[Schema=\"dw\",Item=\"DimDate\"]}[Data]",
+                "in",
+                "    dw_DimDate"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "dw card_type",
+        "columns": [
+          {
+            "name": "id",
+            "dataType": "int64",
+            "sourceColumn": "id"
+          },
+          {
+            "name": "card_type",
+            "dataType": "string",
+            "sourceColumn": "card_type"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Partition",
+            "dataView": "full",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = #\"SQL/BAZ;Financial Transactions\",",
+                "    dw_card_type = Source{[Schema=\"dw\",Item=\"card_type\"]}[Data]",
+                "in",
+                "    dw_card_type"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "dw card_brand",
+        "columns": [
+          {
+            "name": "id",
+            "dataType": "int64",
+            "sourceColumn": "id"
+          },
+          {
+            "name": "card_brand",
+            "dataType": "string",
+            "sourceColumn": "card_brand"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Partition",
+            "dataView": "full",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = #\"SQL/BAZ;Financial Transactions\",",
+                "    dw_card_brand = Source{[Schema=\"dw\",Item=\"card_brand\"]}[Data]",
+                "in",
+                "    dw_card_brand"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "dw address_dim",
+        "columns": [
+          {
+            "name": "id",
+            "dataType": "int64",
+            "sourceColumn": "id"
+          },
+          {
+            "name": "merchant_city",
+            "dataType": "string",
+            "sourceColumn": "merchant_city"
+          },
+          {
+            "name": "merchant_state",
+            "dataType": "string",
+            "sourceColumn": "merchant_state"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Partition",
+            "dataView": "full",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = #\"SQL/BAZ;Financial Transactions\",",
+                "    dw_address_dim = Source{[Schema=\"dw\",Item=\"address_dim\"]}[Data]",
+                "in",
+                "    dw_address_dim"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "dw gender_dim",
+        "columns": [
+          {
+            "name": "id",
+            "dataType": "int64",
+            "sourceColumn": "id"
+          },
+          {
+            "name": "gender",
+            "dataType": "string",
+            "sourceColumn": "gender"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Partition",
+            "dataView": "full",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = #\"SQL/BAZ;Financial Transactions\",",
+                "    dw_gender_dim = Source{[Schema=\"dw\",Item=\"gender_dim\"]}[Data]",
+                "in",
+                "    dw_gender_dim"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "dw is_fraud",
+        "columns": [
+          {
+            "name": "id",
+            "dataType": "int64",
+            "sourceColumn": "id"
+          },
+          {
+            "name": "is_fraud",
+            "dataType": "string",
+            "sourceColumn": "is_fraud"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Partition",
+            "dataView": "full",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = #\"SQL/BAZ;Financial Transactions\",",
+                "    dw_is_fraud = Source{[Schema=\"dw\",Item=\"is_fraud\"]}[Data]",
+                "in",
+                "    dw_is_fraud"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "dw Retirement_Status_dim",
+        "columns": [
+          {
+            "name": "id",
+            "dataType": "int64",
+            "sourceColumn": "id"
+          },
+          {
+            "name": "Retirement_Status",
+            "dataType": "string",
+            "sourceColumn": "Retirement_Status"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Partition",
+            "dataView": "full",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = #\"SQL/BAZ;Financial Transactions\",",
+                "    dw_Retirement_Status_dim = Source{[Schema=\"dw\",Item=\"Retirement_Status_dim\"]}[Data]",
+                "in",
+                "    dw_Retirement_Status_dim"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "ods MCC_Code",
+        "columns": [
+          {
+            "name": "Data Conversion.MCC_Code",
+            "dataType": "int64",
+            "sourceColumn": "Data Conversion.MCC_Code"
+          },
+          {
+            "name": "Data Conversion.Description",
+            "dataType": "string",
+            "sourceColumn": "Data Conversion.Description"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Partition",
+            "dataView": "full",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = #\"SQL/BAZ;Financial Transactions\",",
+                "    ods_MCC_Code = Source{[Schema=\"ods\",Item=\"MCC_Code\"]}[Data]",
+                "in",
+                "    ods_MCC_Code"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "dw use_chip",
+        "columns": [
+          {
+            "name": "id",
+            "dataType": "int64",
+            "sourceColumn": "id"
+          },
+          {
+            "name": "use_chip",
+            "dataType": "string",
+            "sourceColumn": "use_chip"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Partition",
+            "dataView": "full",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = #\"SQL/BAZ;Financial Transactions\",",
+                "    dw_use_chip = Source{[Schema=\"dw\",Item=\"use_chip\"]}[Data]",
+                "in",
+                "    dw_use_chip"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "ef1b5369-26c6-498d-b566-3c229c42ba91",
+        "fromTable": "dw fact",
+        "fromColumn": "card_type_id",
+        "toTable": "dw card_type",
+        "toColumn": "id"
+      },
+      {
+        "name": "4ffb06da-49d3-402b-8aad-481e51bfb90b",
+        "fromTable": "dw fact",
+        "fromColumn": "date_id",
+        "toTable": "dw DimDate",
+        "toColumn": "DateKey"
+      },
+      {
+        "name": "11ac6e6b-4c4c-4611-b23a-01f195d0e344",
+        "fromTable": "dw fact",
+        "fromColumn": "gender_id",
+        "toTable": "dw gender_dim",
+        "toColumn": "id"
+      },
+      {
+        "name": "853b0f5f-02b2-4015-b4da-ac4a16b9fbb8",
+        "fromTable": "dw fact",
+        "fromColumn": "is_fraud_id",
+        "toTable": "dw is_fraud",
+        "toColumn": "id"
+      },
+      {
+        "name": "eaf21a4c-2729-42d7-8eee-1334f819c732",
+        "fromTable": "dw fact",
+        "fromColumn": "mcc",
+        "toTable": "ods MCC_Code",
+        "toColumn": "Data Conversion.MCC_Code"
+      },
+      {
+        "name": "2d61dfa3-713d-4236-a630-01a00be66c2f",
+        "fromTable": "dw fact",
+        "fromColumn": "card_brand_id",
+        "toTable": "dw card_brand",
+        "toColumn": "id"
+      },
+      {
+        "name": "57c9ab1c-5eb6-4637-a399-db84fefca479",
+        "fromTable": "dw fact",
+        "fromColumn": "address_id",
+        "toTable": "dw address_dim",
+        "toColumn": "id"
+      },
+      {
+        "name": "68dc07b7-92f2-4ed5-b5d4-1682e05ab08a",
+        "fromTable": "dw fact",
+        "fromColumn": "retirement_state_id",
+        "toTable": "dw Retirement_Status_dim",
+        "toColumn": "id"
+      },
+      {
+        "name": "84f00d65-d3e8-4093-a718-995cb57e9da7",
+        "fromTable": "dw fact",
+        "fromColumn": "use_chip_id",
+        "toTable": "dw use_chip",
+        "toColumn": "id"
+      }
+    ],
+    "annotations": [
+      {
+        "name": "ClientCompatibilityLevel",
+        "value": "700"
+      }
+    ]
+  },
+  "id": "SemanticModel"
+}

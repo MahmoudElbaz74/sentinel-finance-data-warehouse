@@ -1,0 +1,22 @@
+# Visual Studio
+.vs/
+bin/
+obj/
+*.suo
+*.user
+*.vsidx
+*.cache
+*.local
+DocumentLayout.json
+DocumentLayout.backup.json
+
+# SSAS build and deployment output
+*.asdatabase
+*.deploymenttargets
+*.deploymentoptions
+Model.bim.layout
+*.bim_Baz.settings
+
+# OS
+.DS_Store
+Thumbs.db
